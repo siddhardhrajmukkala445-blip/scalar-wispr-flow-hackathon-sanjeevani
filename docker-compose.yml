@@ -1,0 +1,45 @@
+services:
+  api:
+    build: .
+    container_name: sanjeevani-api
+    command: npm run server
+    environment:
+      PORT: 5000
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SANJEEVANI_DEMO_MODE: ${SANJEEVANI_DEMO_MODE:-false}
+      SANJEEVANI_ALLOWED_ORIGINS: ${SANJEEVANI_ALLOWED_ORIGINS:-}
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  sanjeevani:
+    build: .
+    container_name: sanjeevani-voice
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_PROXY_TARGET: http://api:5000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5173').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
